@@ -69,6 +69,14 @@ for engine in "${ENGINES[@]}"; do
   file="engines/${engine}.nix"
   [ -f "$file" ] || { echo "skip $engine (no $file)"; continue; }
 
+  # An engine pinned to a development build on purpose, its version reading
+  # <release>-unstable-<date>, is bumped by hand: its newest release tag is
+  # older than the pin, and nix-update would take it back down.
+  if grep -q 'version = "[^"]*-unstable-' "$file"; then
+    echo "pinned: $engine (development build, bumped by hand)"
+    continue
+  fi
+
   # The engine file plus its net pin, if it has one (see ci/update-nets.sh).
   pinned_files=("$file")
   [ -f "engines/${engine}-net.json" ] && pinned_files+=("engines/${engine}-net.json")
