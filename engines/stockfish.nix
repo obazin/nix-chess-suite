@@ -1,22 +1,30 @@
 { lib, stdenv, buildPackages, mkEngine, fetchFromGitHub, fetchurl }:
 
 let
-  # SF19 dropped the dual big/small net architecture from SF16-18 and went
-  # back to a single net, embedded via incbin. The exact filename is the
-  # source of truth in src/evaluate.h:
-  #   #define EvalFileDefaultName "nn-1a298aa575a0.nnue"
+  # A single net, embedded via incbin. The exact filename is the source of
+  # truth in src/evaluate.h:
+  #   #define EvalFileDefaultName "nn-6abd563d6cfa.nnue"
   # Pinned as its own fetchurl and copied into src/ before the build via
   # mkEngine's evalFile mechanism, so scripts/net.sh (run by the `net`
   # prerequisite of `build`) finds it already present, validates the sha256
   # embedded in the filename, and skips the network fetch entirely — which
   # the Nix sandbox forbids anyway. Same approach nixpkgs' own stockfish
   # derivation uses.
-  netFile = "nn-1a298aa575a0.nnue";
+  netFile = "nn-6abd563d6cfa.nnue";
   net = fetchurl {
     name = netFile;
     url = "https://tests.stockfishchess.org/api/nn/${netFile}";
-    hash = "sha256-GimKpXWghUNNKQJ5eNw2hn/pxbzqk3ZlS3qOuh5S38I=";
+    hash = "sha256-ar1WPWz6/9DWSMIb/QQXqQmEkH6oJMRc8h2m0hGnCN8=";
   };
+
+  # The development build stockfish-dev-20261208-feb944e2. Stockfish 19 hangs
+  # on rare positions, its late-move-reduction extensions chaining down to
+  # MAX_PLY (official-stockfish/Stockfish#7156); the fix, 1548538ede, is on
+  # master after sf_19 and in no release yet. The first release holding it
+  # takes the pin back to `rev = "sf_${version}"`.
+  devRev = "feb944e2d7a5549e46a7fa741422e2729b4be706";
+  devSha = builtins.substring 0 8 devRev;
+  devDate = "20261208";
 
   # Stockfish's Makefile has a proper arch matrix; feed it the right target
   # rather than letting mkEngine's blanket arch-flag sed loose on it.
@@ -28,13 +36,13 @@ let
 in
 mkEngine rec {
   pname = "stockfish";
-  version = "19";
+  version = "19-unstable-2026-12-08";
 
   src = fetchFromGitHub {
     owner = "official-stockfish";
     repo = "Stockfish";
-    rev = "sf_${version}";
-    hash = "sha256-4sRJb8zYhbkuIsI6pOcfH6ZIotXBp7k1kHlxL8jk3vQ=";
+    rev = devRev;
+    hash = "sha256-f2hh2pxKdMk8ZY2RAhWCWszzioyANADgjkT2ANcnq/I=";
   };
 
   sourceRoot = "source/src";
@@ -47,7 +55,10 @@ mkEngine rec {
   # `profile-build`, which we deliberately avoid: it works natively but breaks
   # under cross-compilation, and correctness matters more than peak nps.
   makeTarget = "build";
-  makeFlags = [ "ARCH=${arch}" ];
+  # The Makefile reads GIT_SHA and GIT_DATE from git, which the source
+  # tarball lacks; given here, the engine names itself
+  # "Stockfish dev-20261208-feb944e2" rather than "dev-<build date>".
+  makeFlags = [ "ARCH=${arch}" "GIT_SHA=${devSha}" "GIT_DATE=${devDate}" ];
 
   binaries = [ "stockfish" ];
 
@@ -73,7 +84,7 @@ mkEngine rec {
   '';
 
   meta = with lib; {
-    description = "Stockfish 19, the strongest open-source UCI chess engine, NNUE-based";
+    description = "Stockfish (development build dev-20261208-feb944e2), the strongest open-source UCI chess engine, NNUE-based";
     homepage = "https://stockfishchess.org/";
     # Copying.txt is the verbatim GPLv3 text; every source header (e.g.
     # src/types.h) reads "version 3 of the License, or (at your option) any
