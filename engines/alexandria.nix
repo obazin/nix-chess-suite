@@ -5,7 +5,7 @@ let
   # `nn.net`, runs it through a native helper (tools/preprocess) to produce
   # `processed.net`, and embeds THAT via INCBIN (-DEVALFILE="processed.net").
   # CI pins the net from the Alexandria-networks releases; the committed
-  # net-hash.txt records its sha256. At the v9.0.0 tag net-hash.txt is
+  # net-hash.txt records its sha256. At the v9.1.0 tag net-hash.txt is
   #   b9a20ec5481b47d18151b42e35c46564e2b0b3d0582403aadacbdb529fc478f2
   # which is exactly the sha256 of the net09 release asset, so that is the net
   # this engine revision was trained/tuned against.
@@ -16,13 +16,13 @@ let
 in
 mkEngine rec {
   pname = "alexandria";
-  version = "9.0.0";
+  version = "9.1.0";
 
   src = fetchFromGitHub {
     owner = "PGG106";
     repo = "Alexandria";
     rev = "v${version}";
-    hash = "sha256-rUuEhXpvv+LU/GKp/h4svBq9yvwYM9reBpOe/qVpkOM=";
+    hash = "sha256-/j6S0t/efBg30HpZCC3qnHHHXQw4Wi3WHxqGrQ6dqg8=";
   };
 
   # The default `all` target drives the whole two-stage build itself:
